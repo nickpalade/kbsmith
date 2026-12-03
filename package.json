@@ -1,6 +1,6 @@
 {
   "name": "kbsmith",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Plain-text project memory for Claude Code: a git-tracked knowledge base, hooks that keep it current, and a tuned setup. Installs in one chat.",
   "type": "module",
   "bin": { "kbsmith": "bin/kbsmith.mjs" },

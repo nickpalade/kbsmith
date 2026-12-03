@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.3",
   "files": {
     ".claude/agents/kb-keeper.md": "c0603a5aed13b0d0",
     ".claude/commands/handoff.md": "a44f6b217141eae9",

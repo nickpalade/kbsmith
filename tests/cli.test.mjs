@@ -229,3 +229,16 @@ test('hub projects honour config "ignore"; a root KB is never stale against itse
   writeFileSync(join(rootKb, '05-notes.txt'), 'new\n');
   assert.equal(projectState(rootKb, loadConfig(rootKb), null).stale, false);
 });
+
+test('cli: --help, -h and unknown flags print help and install nothing', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { readdirSync } = await import('node:fs');
+  const bin = join(import.meta.dirname, '..', 'bin', 'kbsmith.mjs');
+  const cases = [['init', '--help'], ['init', '-h'], ['init', '--auto-updat'], ['update', '--yess'], ['init', '-x']];
+  for (const args of cases) {
+    const dir = mkdtempSync(join(tmpdir(), 'kbsmith-cli-'));
+    const run = spawnSync(process.execPath, [bin, ...args], { cwd: dir, encoding: 'utf8' });
+    assert.match(run.stdout + run.stderr, /kbsmith: plain-text memory/, args.join(' '));
+    assert.deepEqual(readdirSync(dir), [], `${args.join(' ')} must not write files`);
+  }
+});

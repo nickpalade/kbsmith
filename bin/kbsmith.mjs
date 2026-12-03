@@ -27,9 +27,30 @@ const HELP = `kbsmith: plain-text memory for Claude Code
 
 Start: npx -y github:nickpalade/kbsmith init, then tell Claude Code "set up kbsmith".`;
 
+// Flags each command accepts. Anything else (a typo, --help, -h) prints help and changes nothing:
+// a mistyped flag must never fall through to a real install.
+const KNOWN_FLAGS = {
+  init: ['mode', 'name', 'auto-update'],
+  tune: ['profile', 'extras', 'yes'],
+  doctor: [],
+  update: ['yes', 'force', 'auto'],
+  team: ['owner', 'repo', 'auto-sync', 'dir'],
+};
+const HELP_WORDS = new Set(['help', '--help', '-h', '-?']);
+
 async function main(argv) {
   const [command, ...rest] = argv;
+  if (command === undefined || HELP_WORDS.has(command)) { console.log(HELP); return 0; }
+  if (!KNOWN_FLAGS[command]) { console.error(`unknown command "${command}"\n\n${HELP}`); return 1; }
+  if (rest.some((a) => HELP_WORDS.has(a))) { console.log(HELP); return 0; }
   const { flags, positional } = parseArgs(rest);
+  const unknown = Object.keys(flags).filter((k) => !KNOWN_FLAGS[command].includes(k));
+  const stray = positional.filter((p) => p.startsWith('-'));
+  if (unknown.length || stray.length) {
+    const bad = [...unknown.map((k) => `--${k}`), ...stray].join(', ');
+    console.error(`kbsmith ${command}: unknown option ${bad}; nothing was changed.\n\n${HELP}`);
+    return 1;
+  }
   switch (command) {
     case 'init': return init(positional[0], flags);
     case 'tune': return tune(flags);
