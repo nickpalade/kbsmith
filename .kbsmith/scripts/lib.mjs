@@ -45,7 +45,7 @@ export const IGNORED_DIRS = new Set([
 ]);
 
 export const IGNORED_FILES = new Set([
-  'settings.local.json', '.DS_Store', 'Thumbs.db', 'desktop.ini',
+  'settings.local.json', 'sourcemap.json', '.DS_Store', 'Thumbs.db', 'desktop.ini',
 ]);
 
 export const MAX_FILES = 20000;

@@ -44,9 +44,11 @@ export function listHubProjects(root) {
 
 export function projectState(root, config, project) {
   const codeDir = project ? join(root, 'projects', project) : root;
-  const extraIgnored = project ? [] : [config.kbDir, 'projects', ...config.ignore];
+  const extraIgnored = project ? [...config.ignore] : [config.kbDir, 'projects', ...config.ignore];
   const page = statusPagePath(root, config, project);
   if (!page) return { name: project || 'this repo', codeDir, page: null, pageTime: 0, newest: { time: 0, file: null }, stale: false, unmapped: true };
+  // A repo that is only a KB (kbDir ".") has no code that can fall behind its status page.
+  if (!project && config.kbDir === '.') return { name: 'this repo', codeDir, page, pageTime: mtimeOf(page), newest: { time: 0, file: null }, stale: false, kbOnly: true };
   const newest = newestMtime(codeDir, extraIgnored);
   const pageTime = mtimeOf(page);
   const stale = pageTime === 0 || (newest.time > pageTime + GRACE_MS && gitAgrees(codeDir, extraIgnored, pageTime));
@@ -70,6 +72,7 @@ export function gitAgrees(codeDir, ignored, pageTime) {
 
 function describe(root, state) {
   if (state.unmapped) return `${state.name}: no status page chosen yet (set "files.status" in .kbsmith/config.json)`;
+  if (state.kbOnly) return `${state.name}: KB-only repo, status page ${relative(root, state.page)} updated ${fmt(state.pageTime)}`;
   const changed = state.newest.file ? relative(state.codeDir, state.newest.file) : '-';
   return `${state.name}: status page ${relative(root, state.page)} updated ${fmt(state.pageTime)}, ` +
     `code changed ${fmt(state.newest.time)} (${changed}) -> ${state.stale ? 'STALE' : 'ok'}`;

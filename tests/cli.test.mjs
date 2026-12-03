@@ -208,3 +208,24 @@ test('no KB: fresh install is not marked adopted', () => {
   assert.equal(config.adopted, undefined);
   assert.equal(config.kbDir, 'kb');
 });
+
+test('hub projects honour config "ignore"; a root KB is never stale against itself', async () => {
+  const { projectState } = await import('../template/.kbsmith/scripts/kb-hook.mjs');
+  const dir = fresh({ mode: 'hub' });
+  mkdirSync(join(dir, 'projects/game/Packages'), { recursive: true });
+  writeFileSync(join(dir, 'kb/projects/game.txt'), 'PROJECT: game\n');
+  const old = new Date(Date.now() - 3600_000);
+  utimesSync(join(dir, 'kb/projects/game.txt'), old, old);
+  writeFileSync(join(dir, 'projects/game/Packages/lib.lua'), 'x\n');
+  const config = loadConfig(dir);
+  assert.equal(projectState(dir, config, 'game').stale, true);
+  assert.equal(projectState(dir, { ...config, ignore: ['Packages'] }, 'game').stale, false);
+
+  const rootKb = mkdtempSync(join(tmpdir(), 'kbsmith-test-'));
+  writeFileSync(join(rootKb, '00-INDEX.txt'), 'INDEX\n');
+  writeFileSync(join(rootKb, '02-status.txt'), 'S\n');
+  quiet(() => init(rootKb));
+  utimesSync(join(rootKb, '02-status.txt'), old, old);
+  writeFileSync(join(rootKb, '05-notes.txt'), 'new\n');
+  assert.equal(projectState(rootKb, loadConfig(rootKb), null).stale, false);
+});

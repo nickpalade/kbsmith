@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "files": {
     ".claude/agents/kb-keeper.md": "c0603a5aed13b0d0",
     ".claude/commands/handoff.md": "a44f6b217141eae9",
@@ -15,9 +15,9 @@
     ".kbsmith/project-template/.gitignore": "63b6ab3a45054896",
     ".kbsmith/project-template/CLAUDE.md": "91ad79ffcca9026b",
     ".kbsmith/project-template/PLAN.md": "9ffc969905b532ca",
-    ".kbsmith/scripts/kb-hook.mjs": "916a97eb145e4329",
+    ".kbsmith/scripts/kb-hook.mjs": "5cea7128a2c490e3",
     ".kbsmith/scripts/kb-lint.mjs": "92e93c3258b846b8",
-    ".kbsmith/scripts/lib.mjs": "c9ec45e54bf7d232",
+    ".kbsmith/scripts/lib.mjs": "14accac1ad1ee042",
     ".kbsmith/scripts/new-project.mjs": "e067dd592b6e0e82",
     ".kbsmith/scripts/retry-guard.mjs": "1243d1be225223b4",
     ".kbsmith/scripts/statusline.mjs": "3faf0e19fb792177",
