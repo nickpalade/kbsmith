@@ -20,7 +20,8 @@ const FAIL_WORDS = "(not working|doesn'?t work|does not work|isn'?t working|brok
 
 export const FAILURE = new RegExp(
   [
-    `\\bstill\\b[^.?!]{0,40}\\b${FAIL_WORDS}`,
+    // "still" must sit right before the complaint: "still do it the exact same way" is a wish.
+    `\\bstill\\b[^.?!]{0,12}\\b${FAIL_WORDS}`, '\\bstill the same\\b',
     "\\b(doesn'?t|does not|didn'?t|did not|isn'?t|is not|won'?t|will not)\\s+(work|load|run|start|show|fix)",
     '\\bnot working\\b', '\\bsame (error|problem|issue|bug|result)\\b',
     '\\b(again|another) error\\b', '\\bwrong again\\b', '\\bbroken again\\b',
@@ -30,12 +31,17 @@ export const FAILURE = new RegExp(
   'i',
 );
 
+// Turns the user did not type: background-agent reports, system notices, Stop-hook feedback and
+// messages from other sessions also arrive as prompts, and agent reports say "still to verify".
+export const NOT_FROM_USER = /<task-notification>|\[SYSTEM NOTIFICATION|^\s*Stop hook feedback|<cross-session-message/;
+
 export const RESOLVED = /\b(works now|it works|working now|that fixed it|fixed now|finally works|that worked|solved it|all good now)\b/i;
 
 // Pure decision function: given the stored count and a prompt, return the new count and the message.
 // A prompt that reports a failure is a failure, even if it also contains a "resolved" phrase
 // ("I fixed it but it still doesn't work").
 export function decide(previous, prompt, lessonsFile) {
+  if (NOT_FROM_USER.test(prompt)) return { count: previous, text: '' };
   const failed = FAILURE.test(prompt);
   const resolved = !failed && RESOLVED.test(prompt);
   if (resolved) {

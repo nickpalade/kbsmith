@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "files": {
     ".claude/agents/kb-keeper.md": "c0603a5aed13b0d0",
     ".claude/commands/handoff.md": "a44f6b217141eae9",
@@ -19,7 +19,7 @@
     ".kbsmith/scripts/kb-lint.mjs": "92e93c3258b846b8",
     ".kbsmith/scripts/lib.mjs": "c9ec45e54bf7d232",
     ".kbsmith/scripts/new-project.mjs": "e067dd592b6e0e82",
-    ".kbsmith/scripts/retry-guard.mjs": "5254253148efadab",
+    ".kbsmith/scripts/retry-guard.mjs": "1243d1be225223b4",
     ".kbsmith/scripts/statusline.mjs": "3faf0e19fb792177",
     ".kbsmith/scripts/team/check-conflicts.mjs": "3e238ab7155991c6",
     ".kbsmith/scripts/team/decide.mjs": "c75018e7b0fa9fa9",

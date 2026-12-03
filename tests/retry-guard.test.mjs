@@ -39,3 +39,18 @@ test('patterns avoid common false positives', () => {
   }
   assert.equal(RESOLVED.test('it works'), true);
 });
+
+test('prompts the user did not type never count as failures', () => {
+  for (const p of [
+    '<task-notification>agent done; still to verify: the build is broken</task-notification>',
+    '[SYSTEM NOTIFICATION] still not working',
+    'Stop hook feedback: status page still wrong',
+    '<cross-session-message from="x">it still does not work</cross-session-message>',
+  ]) assert.deepEqual(decide(1, p, LESSONS), { count: 1, text: '' }, p);
+});
+
+test('"still" far from the complaint is a wish, not a failure', () => {
+  assert.equal(FAILURE.test('still do it the exact same way as the old version'), false);
+  assert.equal(FAILURE.test('it is still the same'), true);
+  assert.equal(FAILURE.test('still broken'), true);
+});
