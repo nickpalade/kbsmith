@@ -8,9 +8,9 @@
 // looks like a secret; the always-loaded rules file stays small; kb/*.xml boards are well-formed.
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { findRoot, loadConfig } from './lib.mjs';
+import { findRoot, loadConfig, isOwned, IGNORED_DIRS, kbRel } from './lib.mjs';
 
 export const SECRET_PATTERNS = [
   [/sk-ant-[a-zA-Z0-9_-]{10,}/, 'Anthropic API key'],
@@ -52,7 +52,7 @@ export function xmlProblem(text) {
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, out);
+    if (entry.isDirectory()) { if (!IGNORED_DIRS.has(entry.name)) walk(full, out); }
     else out.push(full);
   }
   return out;
@@ -80,15 +80,25 @@ export function lint(root, config) {
   }
 
   // 2. References in rules, commands and agents.
+  // kbsmith's own commands and agents name the default files; an adopted KB may not have them.
+  const ownedByKbsmith = (f) => isOwned(relative(root, f).split(sep).join('/'));
   const refSources = [join(kb, 'AGENTS.md'), ...['commands', 'agents']
     .map((d) => join(root, '.claude', d))
     .filter(existsSync)
-    .flatMap((d) => walk(d))];
+    .flatMap((d) => walk(d))
+    .filter((f) => !ownedByKbsmith(f))];
   for (const src of refSources.filter(existsSync)) {
     const text = readFileSync(src, 'utf8');
     for (const m of text.matchAll(/\bkb\/(\d\d-[\w.-]+\.(?:txt|md|xml))/g)) {
       if (!existsSync(join(kb, m[1]))) errors.push(`${relative(root, src)} points to kb/${m[1]}, which does not exist`);
     }
+  }
+
+  // 2b. The files the hooks rely on (config "files").
+  for (const [role, name] of Object.entries(config.files || {})) {
+    const rel2 = kbRel(config, role);
+    if (!name) warnings.push(`no ${role} file chosen: set "files.${role}" in .kbsmith/config.json`);
+    else if (!existsSync(join(root, rel2))) errors.push(`config files.${role} is ${rel2}, which does not exist`);
   }
 
   // 3. Placeholders and secrets.

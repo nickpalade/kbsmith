@@ -36,6 +36,13 @@ export async function checks(target) {
     results.push(teamMissing.length ? fail('team hooks', 'run npx kbsmith team enable') : ok('team hooks', 'installed'));
   }
 
+  results.push(config.autoUpdate
+    ? ok('auto-update', 'on: background check, asks before updating')
+    : ok('auto-update', 'off (opt in: npx kbsmith update --auto on)'));
+  if (!existsSync(join(target, '.kbsmith', 'installed.json'))) {
+    results.push(warn('installed.json', 'missing (older install): run npx kbsmith update to record a baseline'));
+  }
+
   const claudeMd = join(target, 'CLAUDE.md');
   const imported = existsSync(claudeMd) && readFileSync(claudeMd, 'utf8').includes('@kb/AGENTS.md');
   results.push(imported ? ok('CLAUDE.md', 'imports kb/AGENTS.md') : fail('CLAUDE.md', 'add the line @kb/AGENTS.md'));

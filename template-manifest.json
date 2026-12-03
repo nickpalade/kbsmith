@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "files": {
+    ".claude/agents/kb-keeper.md": "c0603a5aed13b0d0",
+    ".claude/commands/handoff.md": "a44f6b217141eae9",
+    ".claude/commands/kb-lint.md": "c8153393a9df8ed6",
+    ".claude/commands/kb-status.md": "8a9a6bce5cd5d34e",
+    ".claude/commands/kb-update.md": "85b1e049984ffeea",
+    ".claude/commands/new-project.md": "5e83bac6cfbdfd2b",
+    ".claude/commands/postmortem.md": "760602d314e26981",
+    ".claude/commands/remember.md": "28d19c6952095b2a",
+    ".claude/commands/tour.md": "6348a39e9d2fcbe7",
+    ".kbsmith/SETUP.md": "e7dfde0df5140f4b",
+    ".kbsmith/project-template/.claude/settings.json": "04330274e4b30f19",
+    ".kbsmith/project-template/.gitignore": "63b6ab3a45054896",
+    ".kbsmith/project-template/CLAUDE.md": "91ad79ffcca9026b",
+    ".kbsmith/project-template/PLAN.md": "9ffc969905b532ca",
+    ".kbsmith/scripts/kb-hook.mjs": "916a97eb145e4329",
+    ".kbsmith/scripts/kb-lint.mjs": "92e93c3258b846b8",
+    ".kbsmith/scripts/lib.mjs": "c9ec45e54bf7d232",
+    ".kbsmith/scripts/new-project.mjs": "e067dd592b6e0e82",
+    ".kbsmith/scripts/retry-guard.mjs": "5254253148efadab",
+    ".kbsmith/scripts/statusline.mjs": "3faf0e19fb792177",
+    ".kbsmith/scripts/team/check-conflicts.mjs": "3e238ab7155991c6",
+    ".kbsmith/scripts/team/decide.mjs": "c75018e7b0fa9fa9",
+    ".kbsmith/scripts/team/join.mjs": "55a0c23386359ead",
+    ".kbsmith/scripts/team/session-start.mjs": "fb172ed6b9568742",
+    ".kbsmith/scripts/team/stop-sync.mjs": "7bd3710252b02995",
+    ".kbsmith/scripts/team/team-lib.mjs": "2f9200d5dca81272",
+    ".kbsmith/scripts/team/whoami.mjs": "1a93a4bd457ab1ed",
+    ".kbsmith/scripts/update-check.mjs": "c5425e0dc169b02a"
+  }
+}

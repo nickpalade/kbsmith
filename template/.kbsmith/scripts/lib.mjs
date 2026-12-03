@@ -1,6 +1,7 @@
 // Shared helpers for the kbsmith hook scripts. Node built-ins only, Windows + macOS + Linux.
 // A hook must never break a session: every caller wraps its work in try/catch and exits 0.
 
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
@@ -14,7 +15,26 @@ export const DEFAULT_CONFIG = Object.freeze({
   retryGuard: true,
   team: { enabled: false },
   ignore: [],
+  autoUpdate: false, // opt-in: check GitHub for a newer kbsmith in the background, ask before updating
+  updateEveryHours: 24,
+  updateRepo: 'nickpalade/kbsmith',
+  updateBranch: 'main',
 });
+
+// Files kbsmith owns and may replace on `kbsmith update` (paths relative to the project root).
+// Everything else (kb/, config.json, CLAUDE.md, settings.json) belongs to the user.
+export const OWNED_PREFIXES = Object.freeze([
+  '.kbsmith/scripts/', '.kbsmith/SETUP.md', '.kbsmith/project-template/', '.claude/commands/', '.claude/agents/',
+]);
+export const isOwned = (path) => OWNED_PREFIXES.some((p) => path === p || (p.endsWith('/') && path.startsWith(p)));
+export const MANIFEST_NAME = 'template-manifest.json'; // in the kbsmith repo root
+export const INSTALLED_FILE = join('.kbsmith', 'installed.json'); // committed: hashes kbsmith last wrote
+export const UPDATE_CACHE_FILE = join('.kbsmith', '.update-cache.json'); // git-ignored: last check
+
+// Content hash that ignores line endings, so a CRLF checkout matches the LF original.
+export function normHash(text) {
+  return createHash('sha256').update(String(text).replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
+}
 
 export const IGNORED_DIRS = new Set([
   '.git', '.kbsmith', '.claude', 'people', 'node_modules', '.venv', 'venv', 'env', '__pycache__',
@@ -56,9 +76,25 @@ export function readJson(text, fallback) {
   }
 }
 
+// The KB files the hooks rely on, by role. An adopted KB (one that existed before kbsmith) maps
+// them to its own names in config "files"; null = not chosen yet (setup step 0 picks one).
+export const DEFAULT_FILES = Object.freeze({
+  status: '02-status.txt',
+  user: '08-user.txt',
+  lessons: '25-mistakes-and-lessons.txt',
+  timeline: '04-timeline.txt',
+});
+
 export function loadConfig(root) {
-  const raw = readJson(readFileSync(join(root, CONFIG_FILE), 'utf8'), {});
-  return { ...DEFAULT_CONFIG, ...raw };
+  const raw = readJson(readFileSync(join(root, CONFIG_FILE), 'utf8').replace(/^﻿/, ''), {});
+  return { ...DEFAULT_CONFIG, ...raw, files: { ...DEFAULT_FILES, ...(raw.files || {}) } };
+}
+
+// Path of a role file relative to the root ("kb/02-status.txt"), or null when unmapped.
+export function kbRel(config, role) {
+  const name = config.files && config.files[role];
+  if (!name) return null;
+  return config.kbDir === '.' ? name : `${config.kbDir}/${name}`;
 }
 
 export function readStdin() {

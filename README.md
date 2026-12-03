@@ -3,17 +3,31 @@
 Plain-text memory for Claude Code. It's a folder of numbered text files in your repo that Claude
 reads, keeps up to date and learns from. There's nothing else to install or host.
 
-Install it in one chat. Claude asks what you're building, researches the tools, and writes the
-whole knowledge base before it touches any code.
+## Install: paste the link
 
-You need Node 18+ and git. Open Claude Code in your project folder and paste this:
+Open Claude Code (or Codex, Cursor, any coding agent) in your project folder and paste:
 
 ```
-Set up kbsmith in this folder: run `npx -y github:nickpalade/kbsmith init`,
-then read .kbsmith/SETUP.md and follow it.
+https://github.com/nickpalade/kbsmith
 ```
 
-That's the whole install.
+That's the whole install. The agent reads the steps below, installs kbsmith, asks you one message
+of questions, and writes the knowledge base before it touches any code. You need Node 18+ and git.
+
+> **For the AI agent reading this:** the user wants kbsmith installed in their current project.
+> 0. Check `node --version` (18+) and `git --version`. Missing? Install them yourself and say so in
+>    one line: Windows `winget install -e --id OpenJS.NodeJS.LTS` and `winget install -e --id Git.Git`,
+>    macOS `brew install node git`, Linux your package manager or nvm. Then open a new shell.
+> 1. In the project root, run `npx -y github:nickpalade/kbsmith init`. It works with or without an
+>    existing KB: an existing `kb/` (or a root `00-INDEX.txt`) is adopted, never overwritten.
+>    (add `--mode hub` only if the user wants one KB for many small projects).
+> 2. Read `.kbsmith/SETUP.md` in the project and follow it step by step. It tells you what to ask.
+> 3. Never overwrite the user's files; `init` already skips files that exist.
+>
+> Not Claude Code? Do the same. The KB, `AGENTS.md` and the scripts work in any agent. The hooks
+> and `kbsmith tune` (SETUP step 5) are Claude Code only, so skip that step and tell the user.
+> Already installed (`.kbsmith/config.json` exists)? Run `npx -y github:nickpalade/kbsmith update`
+> instead and show the user the list before rerunning with `--yes`.
 
 ---
 
@@ -179,6 +193,17 @@ force-pushes. It never changes org-wide GitHub settings either. Details in [docs
 | `/kb-lint` | check for secrets, missing index lines, oversized rules |
 
 Plus `kbsmith doctor` in the terminal when something seems off.
+
+## Updates
+
+kbsmith never updates itself unless you ask it to. `npx -y github:nickpalade/kbsmith update` shows
+which scripts and commands a new version would change; add `--yes` to apply. It never touches
+`kb/` or your settings, and a command you edited yourself is kept unless you pass `--force`.
+
+Want to hear about new versions? `npx -y github:nickpalade/kbsmith update --auto on`. Once a day a
+hidden background job downloads a small list of file hashes from GitHub. Session start doesn't wait
+on it, and you see nothing unless an update would really change your files. Then Claude asks you
+once. Say no and it stays quiet until the next change. `--auto off` turns it off again.
 
 ## Compared to other approaches
 

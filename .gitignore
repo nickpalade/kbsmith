@@ -10,3 +10,6 @@ inbox/*
 !.claude/
 .claude/settings.local.json
 node_modules/
+
+# kbsmith
+.kbsmith/.update-cache.json

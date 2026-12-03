@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, utimesSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { init, withImport, withIgnores, planCopy } from '../src/init.mjs';
+import { init, withImport, withIgnores, withAgentsPointer, planCopy } from '../src/init.mjs';
 import { mergeSettings, diffSettings, parseArgs, fillPlaceholders } from '../src/fsutil.mjs';
 import { buildPatch, applyPatch } from '../src/tune.mjs';
 import { withHooks, SOLO_HOOKS } from '../src/hooks.mjs';
@@ -153,4 +153,58 @@ test('flag values may contain "=" and a clean git tree after a pull is not stale
   assert.equal(gitAgrees(dir, ['kb'], Date.now() + 60_000), false);
   writeFileSync(join(dir, 'app.js'), 'y\n');
   assert.equal(gitAgrees(dir, ['kb'], Date.now() + 60_000), true); // uncommitted change
+});
+
+test('init adds a root AGENTS.md pointer for other coding agents, once', () => {
+  const dir = fresh();
+  const text = readFileSync(join(dir, 'AGENTS.md'), 'utf8');
+  assert.match(text, /kb\/AGENTS\.md/);
+  assert.equal(withAgentsPointer(text), text);
+  assert.match(withAgentsPointer('# Mine\nkeep me\n'), /^# Mine\nkeep me\n\n## Knowledge base/);
+});
+
+test('adopt: existing kb/ keeps its files, skips taken numbers, maps roles', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kbsmith-test-'));
+  mkdirSync(join(dir, 'kb'));
+  writeFileSync(join(dir, 'kb/00-INDEX.txt'), 'INDEX\n01-about-me.txt\n04-timeline.txt\n');
+  writeFileSync(join(dir, 'kb/01-about-me.txt'), 'ME\n');
+  writeFileSync(join(dir, 'kb/04-timeline.txt'), 'TL\n');
+  writeFileSync(join(dir, 'kb/02-projects.txt'), 'P\n');
+  quiet(() => init(dir));
+  assert.equal(readFileSync(join(dir, 'kb/00-INDEX.txt'), 'utf8'), 'INDEX\n01-about-me.txt\n04-timeline.txt\n');
+  assert.ok(existsSync(join(dir, 'kb/08-user.txt')), 'free slot gets the template file');
+  assert.ok(!existsSync(join(dir, 'kb/01-about.txt')), 'number 01 already used');
+  assert.ok(existsSync(join(dir, 'kb/AGENTS.md')));
+  const config = loadConfig(dir);
+  assert.equal(config.adopted, true);
+  assert.equal(config.files.timeline, '04-timeline.txt');
+  assert.equal(config.files.status, null);
+  assert.equal(config.files.user, '08-user.txt');
+  // hooks and lint cope with an unmapped role
+  assert.equal(stopMessage(dir, config, { cwd: dir }), null);
+  assert.ok(Array.isArray(sessionLines(dir, config, dir)));
+  const { warnings } = lint(dir, config);
+  assert.ok(warnings.some((w) => /files\.status/.test(w)), warnings.join('\n'));
+});
+
+test('adopt: a root KB (00-INDEX.txt at the root) stays at the root', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kbsmith-test-'));
+  writeFileSync(join(dir, '00-INDEX.txt'), 'INDEX\n');
+  writeFileSync(join(dir, '02-status.txt'), 'STATUS\n');
+  quiet(() => init(dir));
+  assert.ok(!existsSync(join(dir, 'kb')), 'no kb/ folder next to a root KB');
+  assert.ok(existsSync(join(dir, 'AGENTS.md')));
+  assert.match(readFileSync(join(dir, 'CLAUDE.md'), 'utf8'), /@AGENTS\.md/);
+  const config = loadConfig(dir);
+  assert.equal(config.kbDir, '.');
+  assert.equal(config.stopHook, 'off');
+  assert.equal(config.files.status, '02-status.txt');
+  assert.equal(readFileSync(join(dir, '02-status.txt'), 'utf8'), 'STATUS\n');
+  assert.ok(sessionLines(dir, config, dir).length > 0);
+});
+
+test('no KB: fresh install is not marked adopted', () => {
+  const config = loadConfig(fresh());
+  assert.equal(config.adopted, undefined);
+  assert.equal(config.kbDir, 'kb');
 });

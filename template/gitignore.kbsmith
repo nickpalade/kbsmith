@@ -5,3 +5,4 @@ inbox/*
 .env.*
 !.claude/
 .claude/settings.local.json
+.kbsmith/.update-cache.json

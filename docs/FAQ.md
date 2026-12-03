@@ -48,6 +48,24 @@ If code changed after `kb/02-status.txt` was last updated, it blocks the end of 
 asks Claude to update the status page. It can't loop. To turn it off, set `"stopHook": "off"` in
 `.kbsmith/config.json`.
 
+**I already have a knowledge base. Will init mess it up?**
+No. If `kb/` already holds notes (or the repo root has a `00-INDEX.txt`), `init` adopts it: nothing is
+renamed, deleted or overwritten, and template files whose number is taken (`01-about.txt` when you
+have `01-about-me.txt`) are skipped. `.kbsmith/config.json` "files" records which of your files the
+hooks use for status, user, lessons and timeline; a role set to `null` is skipped by the hooks until
+you or the agent picks a file (SETUP.md, after step 1). No KB at all gives the normal fresh install.
+
+**Do I need Node?**
+Yes, Node 18+ (and git). When you paste the GitHub link into an agent, it checks and installs them
+for you first (winget, Homebrew or your Linux package manager).
+
+**How do I update kbsmith? Does it update itself?**
+Not unless you opt in. `npx -y github:nickpalade/kbsmith update` is a dry run; `--yes` applies it.
+Only kbsmith's own scripts, commands and agents change, never `kb/`, and files you edited are kept.
+With `"autoUpdate": true` in `.kbsmith/config.json` (or `kbsmith update --auto on`), a background
+check runs at most once a day and Claude asks you once when an update would change files.
+`node .kbsmith/scripts/update-check.mjs status` shows what it last saw.
+
 **What is the retry guard?**
 It watches your prompts for "still not working" and similar phrases. The second time in a row, it
 tells Claude to stop retrying and do a postmortem: find the root cause, write the lesson into

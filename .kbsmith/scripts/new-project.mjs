@@ -13,7 +13,7 @@ import {
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { findRoot, loadConfig, today } from './lib.mjs';
+import { findRoot, loadConfig, today, kbRel } from './lib.mjs';
 
 export const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -64,9 +64,12 @@ export function createProject(root, config, name, goal) {
     throw err;
   }
   writeFileSync(page, fill(readFileSync(join(kb, 'projects', '_TEMPLATE.txt'), 'utf8'), vars));
-  const map = join(kb, '02-status.txt');
-  if (existsSync(map)) writeFileSync(map, addLine(readFileSync(map, 'utf8'), `- ${name} | idea | ${vars.DATE} | ${vars.GOAL} | projects/${name}`));
-  appendFileSync(join(kb, '04-timeline.txt'), `${vars.DATE}  Project ${name} created: ${vars.GOAL}\n`);
+  const statusRel = kbRel(config, 'status');
+  const map = statusRel && join(root, statusRel);
+  if (map && existsSync(map)) writeFileSync(map, addLine(readFileSync(map, 'utf8'), `- ${name} | idea | ${vars.DATE} | ${vars.GOAL} | projects/${name}`));
+  const timelineRel = kbRel(config, 'timeline');
+  const timeline = timelineRel && join(root, timelineRel);
+  if (timeline && existsSync(timeline)) appendFileSync(timeline, `${vars.DATE}  Project ${name} created: ${vars.GOAL}\n`);
   return { projectDir, page };
 }
 

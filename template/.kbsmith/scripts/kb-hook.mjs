@@ -6,7 +6,7 @@
 //                                               so Claude updates the KB before finishing the turn
 //   node .kbsmith/scripts/kb-hook.mjs status    same as session, for humans
 //
-// Project mode: status page = kb/02-status.txt, code = everything outside kb/.
+// Project mode: status page = config files.status (default kb/02-status.txt), code = everything outside kb/.
 // Hub mode:     status page = kb/projects/<name>.txt, code = projects/<name>/.
 
 import { spawnSync } from 'node:child_process';
@@ -14,13 +14,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  findRoot, loadConfig, readStdin, newestMtime, mtimeOf, fmt, GRACE_MS, toNativePath,
+  findRoot, loadConfig, readStdin, newestMtime, mtimeOf, fmt, GRACE_MS, toNativePath, kbRel,
 } from './lib.mjs';
+import { sessionUpdate } from './update-check.mjs';
 
+// Null when an adopted KB has not chosen its status page yet (config files.status = null).
 export function statusPagePath(root, config, project) {
-  return project
-    ? join(root, config.kbDir, 'projects', `${project}.txt`)
-    : join(root, config.kbDir, '02-status.txt');
+  if (project) return join(root, config.kbDir, 'projects', `${project}.txt`);
+  const rel = kbRel(config, 'status');
+  return rel ? join(root, rel) : null;
 }
 
 // Which hub project a folder belongs to (first segment under projects/), or null.
@@ -44,6 +46,7 @@ export function projectState(root, config, project) {
   const codeDir = project ? join(root, 'projects', project) : root;
   const extraIgnored = project ? [] : [config.kbDir, 'projects', ...config.ignore];
   const page = statusPagePath(root, config, project);
+  if (!page) return { name: project || 'this repo', codeDir, page: null, pageTime: 0, newest: { time: 0, file: null }, stale: false, unmapped: true };
   const newest = newestMtime(codeDir, extraIgnored);
   const pageTime = mtimeOf(page);
   const stale = pageTime === 0 || (newest.time > pageTime + GRACE_MS && gitAgrees(codeDir, extraIgnored, pageTime));
@@ -66,6 +69,7 @@ export function gitAgrees(codeDir, ignored, pageTime) {
 }
 
 function describe(root, state) {
+  if (state.unmapped) return `${state.name}: no status page chosen yet (set "files.status" in .kbsmith/config.json)`;
   const changed = state.newest.file ? relative(state.codeDir, state.newest.file) : '-';
   return `${state.name}: status page ${relative(root, state.page)} updated ${fmt(state.pageTime)}, ` +
     `code changed ${fmt(state.newest.time)} (${changed}) -> ${state.stale ? 'STALE' : 'ok'}`;
@@ -74,16 +78,18 @@ function describe(root, state) {
 // Reads "Name:" from the user profile so Claude knows who it works with from turn one.
 export function userLine(root, config) {
   if (config.team && config.team.enabled) return null; // team/session-start.mjs prints TEAM USER instead
-  const file = join(root, config.kbDir, '08-user.txt');
-  if (!existsSync(file)) return null;
-  const match = readFileSync(file, 'utf8').match(/^Name:\s*(.+)$/m);
+  const rel = kbRel(config, 'user');
+  if (!rel || !existsSync(join(root, rel))) return null;
+  const match = readFileSync(join(root, rel), 'utf8').match(/^Name:\s*(.+)$/m);
   const name = match ? match[1].trim() : '';
-  if (!name || name.startsWith('(')) return `KB USER: name unknown; ask once and record it in ${config.kbDir}/08-user.txt.`;
-  return `KB USER: ${name} (profile + preferences: ${config.kbDir}/08-user.txt).`;
+  if (!name || name.startsWith('(')) return `KB USER: name unknown; ask once and record it in ${rel}.`;
+  return `KB USER: ${name} (profile + preferences: ${rel}).`;
 }
 
 export function sessionLines(root, config, cwd) {
-  const lines = [`KB: rules ${config.kbDir}/AGENTS.md, index ${config.kbDir}/00-INDEX.txt, lessons ${config.kbDir}/25-mistakes-and-lessons.txt`];
+  const at = (name) => (config.kbDir === '.' ? name : `${config.kbDir}/${name}`);
+  const lessons = kbRel(config, 'lessons');
+  const lines = [`KB: rules ${at('AGENTS.md')}, index ${at('00-INDEX.txt')}${lessons ? `, lessons ${lessons}` : ''}`];
   const user = userLine(root, config);
   if (user) lines.push(user);
   if (config.mode === 'hub') {
@@ -106,7 +112,7 @@ export function stopMessage(root, config, input) {
   const project = config.mode === 'hub' ? hubProjectFor(root, cwd) : null;
   if (config.mode === 'hub' && !project) return null;
   const state = projectState(root, config, project);
-  if (!state.stale) return null;
+  if (!state.stale || state.unmapped) return null;
   return `Code changed after the KB status page (${describe(root, state)}).\n` +
     `Before finishing: update ${relative(root, state.page)} (STATUS line, one dated LOG line, NEXT). ` +
     `Put durable lessons in the matching ${config.kbDir}/NN file. Then commit only the KB: ` +
@@ -130,7 +136,14 @@ function main() {
     process.stderr.write(text);
     return 2; // exit 2 = block the stop once; stderr goes back to Claude
   }
-  console.log(sessionLines(root, config, start).join('\n'));
+  const lines = sessionLines(root, config, start);
+  try {
+    const update = sessionUpdate(root, config);
+    if (update) lines.push(update);
+  } catch {
+    // the update check must never break a session
+  }
+  console.log(lines.join('\n'));
   return 0;
 }
 

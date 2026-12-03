@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { findRoot, loadConfig, readJson, readStdin } from './lib.mjs';
+import { findRoot, loadConfig, readJson, readStdin, kbRel } from './lib.mjs';
 
 export const STOP_AT = 2; // this many "still broken" prompts in a session -> mandatory postmortem
 
@@ -79,7 +79,7 @@ function main() {
   if (!config.retryGuard) return;
   const file = stateFile(input.session_id);
   const state = existsSync(file) ? readJson(readFileSync(file, 'utf8'), { count: 0 }) : { count: 0 };
-  const lessons = `${config.kbDir}/25-mistakes-and-lessons.txt`;
+  const lessons = kbRel(config, 'lessons') || `${config.kbDir}/25-mistakes-and-lessons.txt`;
   const { count, text } = decide(state.count || 0, String(input.prompt || ''), lessons);
   writeFileSync(file, JSON.stringify({ count, updated: new Date().toISOString() }));
   if (text) console.log(text);

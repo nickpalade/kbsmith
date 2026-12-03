@@ -1,11 +1,11 @@
 {
   "name": "kbsmith",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Plain-text project memory for Claude Code: a git-tracked knowledge base, hooks that keep it current, and a tuned setup. Installs in one chat.",
   "type": "module",
   "bin": { "kbsmith": "bin/kbsmith.mjs" },
-  "files": ["bin/", "src/", "template/", "profiles/", "SETUP.md", "NOTICE"],
-  "scripts": { "test": "node --test tests/*.test.mjs" },
+  "files": ["bin/", "src/", "template/", "profiles/", "SETUP.md", "NOTICE", "template-manifest.json"],
+  "scripts": { "test": "node --test tests/*.test.mjs", "manifest": "node scripts/manifest.mjs" },
   "engines": { "node": ">=18" },
   "keywords": ["claude-code", "claude", "knowledge-base", "agents", "memory", "hooks", "ai-coding"],
   "license": "SEE LICENSE IN LICENSE"

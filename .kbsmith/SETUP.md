@@ -12,6 +12,18 @@ Ground rules for this setup:
   `docs YYYY-MM-DD`). Guesses are marked INFERRED.
 - Keep the user informed in one line per step ("Step 3/8: researching the stack with 3 agents").
 
+## Step 0. Prerequisites: Node 18+ and git
+Run `node --version` and `git --version`. If either is missing, or Node is older than 18, install it
+yourself and tell the user in one line ("Installing Node.js LTS with winget, kbsmith needs it"):
+- Windows: `winget install -e --id OpenJS.NodeJS.LTS` and `winget install -e --id Git.Git`
+- macOS: `brew install node git` (no Homebrew? install it from https://brew.sh first)
+- Linux: `sudo apt-get install -y nodejs npm git` (Debian/Ubuntu; check `node --version` is 18+,
+  otherwise use nvm: `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash`
+  then `nvm install --lts`). Other distros: their package manager.
+A fresh install is not on the PATH of the current shell: open a new terminal, or call it by full path
+(Windows: `"C:\Program Files\nodejs\node.exe"`). If an install needs admin rights or fails, show the
+user the one command to run and wait.
+
 ## Step 1. Install the files
 If `.kbsmith/config.json` does not exist in the project root:
 ```
@@ -20,6 +32,17 @@ npx -y github:nickpalade/kbsmith init
 Add `--mode hub` if the user wants one workspace that holds many small projects
 (`projects/<name>/`, one KB page each). Default: project mode (one repo, one KB).
 Then run `npx -y github:nickpalade/kbsmith doctor` and fix any FAIL line.
+
+If `init` printed "EXISTING KB adopted", the project already had a knowledge base. kbsmith kept every
+file and skipped template files whose number was taken. Before Step 2, finish the merge:
+1. Open `.kbsmith/config.json` "files". For each role set to null (status, user, lessons, timeline),
+   pick the user's file that plays that role, or create the template file in a free number slot.
+2. Merge the old rules (root `AGENTS.md`, `CLAUDE.md`, any README for the KB) into `kb/AGENTS.md`;
+   leave a one-line pointer where the old rules were.
+3. List any new kbsmith files in `00-INDEX.txt`. Run `node .kbsmith/scripts/kb-lint.mjs` until it
+   shows 0 errors.
+4. Never delete, rename or renumber the user's files without an explicit yes; show the plan first.
+5. In the interview (Step 2), skip questions the existing KB already answers.
 
 ## Step 2. Interview (one message, the user answers in one go)
 Ask all of these in ONE numbered message. Say "short answers are fine, skip any you like":
@@ -48,6 +71,8 @@ Then present 2-3 options with trade-offs and ONE recommendation. Let the user pi
 Write the result: `kb/03-environment.txt` (stack, commands), `kb/05-architecture.txt` (planned parts,
 data flow), `kb/06-todos.txt` (milestones M0..M3 with done-criteria), `kb/11-decisions.txt` (D-2..),
 `kb/19-sources.txt` (links read), `kb/12-open-questions.txt`.
+If the plan has many tasks with owners or dependencies (several people or parallel sessions), put
+the task list in `kb/06-todos.xml` (rule in `kb/AGENTS.md` section 5) and keep the milestones in the .txt.
 Do not write product code in this chat unless the user asks. Offer M0 (skeleton runs, one test passes)
 as the next session's first task.
 
@@ -84,6 +109,8 @@ Run the dry run, show it, then apply after the user says yes:
 npx -y github:nickpalade/kbsmith tune --profile <profile> --extras statusline,subagent-haiku
 npx -y github:nickpalade/kbsmith tune --profile <profile> --extras statusline,subagent-haiku --yes
 ```
+Ask once: "Should kbsmith check GitHub for updates in the background? It only asks you when an
+update would change files. Default: no." If yes: `npx -y github:nickpalade/kbsmith update --auto on`.
 Optional, tell the user they can type these themselves: `/plugin marketplace add JuliusBrussee/caveman`
 then `/plugin install caveman@caveman` (terser replies, fewer output tokens).
 If the user wants to disable unused plugins or MCP servers, point them at `/plugin` and `/mcp`.
